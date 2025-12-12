@@ -72,7 +72,6 @@ namespace CalibCore {
          */
         bool calibrateHandEyeFromImages(
             const std::vector<std::string>& image_paths,
-            vector<string>& cloud_path,
             const std::vector<Eigen::Matrix4d>& robot_poses,
             const IntrinsicResult& intrinsic,
             HandEyeResult& result
@@ -149,7 +148,6 @@ namespace CalibCore {
          */
         bool calibrateComplete(
             const std::vector<std::string>& image_paths,
-            vector<string>& cloud_path,
             const std::vector<Eigen::Matrix4d>& robot_poses,
             CalibrationResult& result
         );

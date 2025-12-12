@@ -433,7 +433,6 @@ namespace CalibCore {
 
     bool CameraCalibrator::calibrateHandEyeFromImages(
         const std::vector<std::string>& image_paths,
-        vector<string>& cloud_path,
         const std::vector<Eigen::Matrix4d>& robot_poses,
         const IntrinsicResult& intrinsic,
         HandEyeResult& result)
@@ -466,10 +465,10 @@ namespace CalibCore {
             int nHeight = image.rows;
 
             // 加载点云。
-            PLYReader pointReader;
-            bool bReadPointsSuccess = pointReader.readPLY(cloud_path[i]);
+            //PLYReader pointReader;
+            //bool bReadPointsSuccess = pointReader.readPLY(cloud_path[i]);
 
-            vector<cv::Point3f> pointCloud = pointReader.points;
+            //vector<cv::Point3f> pointCloud = pointReader.points;
 
             // 检测标定板
             std::vector<cv::Point2f> corners;
@@ -482,8 +481,8 @@ namespace CalibCore {
             cv::imwrite(FileName, image);
 
             // 获取角点的点云数据。
-            vector<cv::Point3f> corners3D;
-            GetCornerPoints3D(nWidth, nHeight, corners, pointCloud, corners3D);
+            //vector<cv::Point3f> corners3D;
+            //GetCornerPoints3D(nWidth, nHeight, corners, pointCloud, corners3D);
 
             // PnP求解：标定板在相机坐标系下的位姿 (Camera -> Target)
             cv::Mat rvec, tvec;
@@ -495,7 +494,7 @@ namespace CalibCore {
                 rvec,
                 tvec,
                 false,
-                cv::SOLVEPNP_ITERATIVE
+                cv::SOLVEPNP_EPNP
             );
 
             if (!success) continue;
@@ -904,7 +903,6 @@ bool CameraCalibrator::calibrateHandEyeFromFrames(
 
 bool CameraCalibrator::calibrateComplete(
     const std::vector<std::string>& image_paths,
-    vector<string>& cloud_path,
     const std::vector<Eigen::Matrix4d>& robot_poses,
     CalibrationResult& result)
 {
@@ -921,7 +919,7 @@ bool CameraCalibrator::calibrateComplete(
 
     // Step 2: Hand-eye calibration
     pImpl_->log("Step 2/2: Hand-eye calibration");
-    if (!calibrateHandEyeFromImages(image_paths, cloud_path, robot_poses,
+    if (!calibrateHandEyeFromImages(image_paths, robot_poses,
         result.intrinsic, result.hand_eye)) {
         pImpl_->log("Error: Hand-eye calibration failed");
         return false;

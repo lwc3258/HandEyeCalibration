@@ -111,8 +111,8 @@ int main() {
     //config.feature_size = 25.0;  // 25mm square
 
     // 加载点云文件名。
-    vector<string> cloud_paths;
-    loadFileNames(PointCloudPath, cloud_paths);
+    //vector<string> cloud_paths;
+    //loadFileNames(PointCloudPath, cloud_paths);
 
     if (!loadConfig(configFilePath, config)) {
         // Use default values if loading fails
@@ -170,9 +170,10 @@ int main() {
         image_paths = folder_images;
     }
 
+    bool success = false;
     // Execute intrinsic calibration
     //IntrinsicResult intrinsic;
-    //bool success = calibrator.calibrateFromImages(image_paths, intrinsic);
+    //success = calibrator.calibrateFromImages(image_paths, intrinsic);
 
     //if (success) {
     //    std::cout << "\n✓ Intrinsic calibration successful!\n\n";
@@ -205,24 +206,23 @@ int main() {
     cv::Mat cameraMatrix, distCoeffs;
 
     calibrator.readDirectFormatIntrinsic("./Data/camera_intrinsic.json", cameraMatrix, distCoeffs);
-    std::cout << "Camera matrix:" << cameraMatrix << std::endl;
-    std::cout << "Dist coeffs:" << distCoeffs << std::endl;
+    std::cout << "Camera matrix:\n" << cameraMatrix << std::endl;
+    std::cout << "\nDist coeffs:" << distCoeffs.t() << std::endl;
 
     IntrinsicResult intrinsic;
     intrinsic.camera_matrix = cameraMatrix;
     intrinsic.dist_coeffs = distCoeffs;
 
     // Load robot poses from CSV
-    bool success = false;
     std::vector<Eigen::Matrix4d> robot_poses;
     bool poses_loaded = loadRobotPosesFromCSV(PoseFilePath, robot_poses);
     if (poses_loaded && robot_poses.size() == image_paths.size()) {
-        std::cout << "Loaded " << robot_poses.size() << " robot poses\n";
+        std::cout << "\nLoaded " << robot_poses.size() << " robot poses\n";
 
         // Execute hand-eye calibration
         HandEyeResult hand_eye;
         success = calibrator.calibrateHandEyeFromImages(
-            image_paths, cloud_paths, robot_poses, intrinsic, hand_eye
+            image_paths, robot_poses, intrinsic, hand_eye
         );
 
         if (success) {
@@ -281,7 +281,7 @@ int main() {
     if (poses_loaded && robot_poses.size() == image_paths.size()) {
         CalibrationResult complete_result;
         success = calibrator.calibrateComplete(
-            image_paths, cloud_paths, robot_poses, complete_result
+            image_paths, robot_poses, complete_result
         );
 
         if (success) {
