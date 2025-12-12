@@ -199,7 +199,7 @@ namespace CalibCore {
 
     CameraCalibrator::~CameraCalibrator() = default;
 
-    string CameraCalibrator::generateTimestampFilename(const string& prefix = "./Output/Corners",
+    string CameraCalibrator::generateTimestampFilename(const string& prefix = "./Log/Corners",
         const string& extension = ".jpg") {
         auto now = chrono::system_clock::now();
         time_t time = chrono::system_clock::to_time_t(now);

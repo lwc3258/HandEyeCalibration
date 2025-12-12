@@ -244,11 +244,11 @@ int main() {
             full_result.hand_eye = hand_eye;
             full_result.total_frames = static_cast<int>(image_paths.size());
 
-            calibrator.saveCalibration("calibration_result.yaml", full_result);
+            calibrator.saveCalibration("./Output/calibration_result.yaml", full_result);
             std::cout << "\nComplete calibration result saved to: calibration_result.yaml\n";
 
             // Generate report
-            generateCalibrationReport("calibration_report.json", full_result);
+            generateCalibrationReport("./Output/calibration_report.json", full_result);
             std::cout << "Calibration report saved to: calibration_report.json\n";
 
         }
@@ -266,6 +266,9 @@ int main() {
         std::cout << "  Images: " << image_paths.size() << "\n";
         std::cout << "  Poses: " << robot_poses.size() << "\n";
     }
+
+    // 提前返回，后面代码不执行。
+    return 0;
 
     // ========================================
     // Example 3: One-step complete calibration (shortcut)
