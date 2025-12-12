@@ -171,27 +171,27 @@ int main() {
     }
 
     // Execute intrinsic calibration
-    IntrinsicResult intrinsic;
-    bool success = calibrator.calibrateFromImages(image_paths, intrinsic);
+    //IntrinsicResult intrinsic;
+    //bool success = calibrator.calibrateFromImages(image_paths, intrinsic);
 
-    if (success) {
-        std::cout << "\n✓ Intrinsic calibration successful!\n\n";
-        std::cout << "Camera intrinsic matrix:\n" << intrinsic.camera_matrix << "\n\n";
-        std::cout << "Distortion coefficients:\n" << intrinsic.dist_coeffs.t() << "\n\n";
-        std::cout << "Reprojection error: " << intrinsic.reprojection_error << " pixels\n";
+    //if (success) {
+    //    std::cout << "\n✓ Intrinsic calibration successful!\n\n";
+    //    std::cout << "Camera intrinsic matrix:\n" << intrinsic.camera_matrix << "\n\n";
+    //    std::cout << "Distortion coefficients:\n" << intrinsic.dist_coeffs.t() << "\n\n";
+    //    std::cout << "Reprojection error: " << intrinsic.reprojection_error << " pixels\n";
 
-        // Save intrinsic
-        calibrator.saveIntrinsic("camera_intrinsic.yaml", intrinsic);
-        std::cout << "\nIntrinsic saved to: camera_intrinsic.yaml\n";
-    }
-    else {
-        std::cout << "\n✗ Intrinsic calibration failed!\n";
-        std::cout << "Please check:\n";
-        std::cout << "  1. Image paths are correct\n";
-        std::cout << "  2. Have enough valid images (>=8)\n";
-        std::cout << "  3. Pattern configuration is correct\n";
-        return -1;
-    }
+    //    // Save intrinsic
+    //    calibrator.saveIntrinsic("camera_intrinsic.yaml", intrinsic);
+    //    std::cout << "\nIntrinsic saved to: camera_intrinsic.yaml\n";
+    //}
+    //else {
+    //    std::cout << "\n✗ Intrinsic calibration failed!\n";
+    //    std::cout << "Please check:\n";
+    //    std::cout << "  1. Image paths are correct\n";
+    //    std::cout << "  2. Have enough valid images (>=8)\n";
+    //    std::cout << "  3. Pattern configuration is correct\n";
+    //    return -1;
+    //}
 
     // ========================================
     // Example 2: Hand-eye calibration (requires robot poses)
@@ -201,7 +201,19 @@ int main() {
     std::cout << "Example 2: Hand-Eye Calibration\n";
     std::cout << "========================================\n\n";
 
+    // Load camera intrinsic.
+    cv::Mat cameraMatrix, distCoeffs;
+
+    calibrator.readDirectFormatIntrinsic("./Data/camera_intrinsic.json", cameraMatrix, distCoeffs);
+    std::cout << "Camera matrix:" << cameraMatrix << std::endl;
+    std::cout << "Dist coeffs:" << distCoeffs << std::endl;
+
+    IntrinsicResult intrinsic;
+    intrinsic.camera_matrix = cameraMatrix;
+    intrinsic.dist_coeffs = distCoeffs;
+
     // Load robot poses from CSV
+    bool success = false;
     std::vector<Eigen::Matrix4d> robot_poses;
     bool poses_loaded = loadRobotPosesFromCSV(PoseFilePath, robot_poses);
     if (poses_loaded && robot_poses.size() == image_paths.size()) {
@@ -218,6 +230,13 @@ int main() {
             std::cout << "Hand-eye transformation matrix (camera to flange):\n";
             std::cout << hand_eye.hand_eye_matrix << "\n\n";
             std::cout << "Calibration error: " << hand_eye.calibration_error << " mm\n";
+
+            // 手眼矩阵用四元数表示。
+            Eigen::Quaterniond quat;
+            Eigen::Vector3d translation;
+            calibrator.MatrixToQuaternion(hand_eye.hand_eye_matrix, quat, translation);
+            std::cout << "Hand-eye quaternion:" << quat << std::endl;
+            std::cout << "Hand-eye translation:" << translation << std::endl;
 
             // Save complete result
             CalibrationResult full_result;

@@ -4,6 +4,7 @@
 #include <string>
 #include <functional>
 
+using namespace cv;
 using namespace std;
 
 namespace CalibCore {
@@ -55,6 +56,12 @@ namespace CalibCore {
         void GetCornerPoints3D(int width, int height, std::vector<cv::Point2f> corners,
             vector<cv::Point3f> pointCloud, vector<cv::Point3f>& corners3D);
 
+        Vec4d rotationMatrixToQuaternion(const Mat& R);
+
+        void handEyeMatrixToQuaternion(const Mat& H, Vec4d& quaternion, Vec3d& translation);
+
+        void MatrixToQuaternion(const Eigen::Matrix4d& H, Eigen::Quaterniond& quaternion,
+            Eigen::Vector3d& translation);
         /**
          * @brief 从图像文件批量标定手眼关系
          * @param image_paths 图像文件路径列表
@@ -244,6 +251,11 @@ namespace CalibCore {
             const std::string& filename,
             IntrinsicResult& intrinsic
         );
+
+        // 读取直接参数格式
+        bool readDirectFormatIntrinsic(const std::string& filename,
+            cv::Mat& cameraMatrix,
+            cv::Mat& distCoeffs);
 
     private:
         class Impl;

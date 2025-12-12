@@ -342,6 +342,95 @@ namespace CalibCore {
         }
     }
 
+    // 将3x3旋转矩阵转换为四元数
+    Vec4d CameraCalibrator::rotationMatrixToQuaternion(const Mat& R) {
+        CV_Assert(R.rows == 3 && R.cols == 3 && R.type() == CV_64F);
+
+        double m00 = R.at<double>(0, 0);
+        double m01 = R.at<double>(0, 1);
+        double m02 = R.at<double>(0, 2);
+        double m10 = R.at<double>(1, 0);
+        double m11 = R.at<double>(1, 1);
+        double m12 = R.at<double>(1, 2);
+        double m20 = R.at<double>(2, 0);
+        double m21 = R.at<double>(2, 1);
+        double m22 = R.at<double>(2, 2);
+
+        double qw, qx, qy, qz;
+
+        double tr = m00 + m11 + m22;
+
+        if (tr > 0) {
+            double S = sqrt(tr + 1.0) * 2.0;
+            qw = 0.25 * S;
+            qx = (m21 - m12) / S;
+            qy = (m02 - m20) / S;
+            qz = (m10 - m01) / S;
+        }
+        else if ((m00 > m11) && (m00 > m22)) {
+            double S = sqrt(1.0 + m00 - m11 - m22) * 2.0;
+            qw = (m21 - m12) / S;
+            qx = 0.25 * S;
+            qy = (m01 + m10) / S;
+            qz = (m02 + m20) / S;
+        }
+        else if (m11 > m22) {
+            double S = sqrt(1.0 + m11 - m00 - m22) * 2.0;
+            qw = (m02 - m20) / S;
+            qx = (m01 + m10) / S;
+            qy = 0.25 * S;
+            qz = (m12 + m21) / S;
+        }
+        else {
+            double S = sqrt(1.0 + m22 - m00 - m11) * 2.0;
+            qw = (m10 - m01) / S;
+            qx = (m02 + m20) / S;
+            qy = (m12 + m21) / S;
+            qz = 0.25 * S;
+        }
+
+        // 归一化
+        double norm = sqrt(qw * qw + qx * qx + qy * qy + qz * qz);
+        qw /= norm;
+        qx /= norm;
+        qy /= norm;
+        qz /= norm;
+
+        return Vec4d(qw, qx, qy, qz);
+    }
+
+    // 手眼矩阵转换为四元数和平移向量
+    void CameraCalibrator::handEyeMatrixToQuaternion(const Mat& H, Vec4d& quaternion, Vec3d& translation) {
+        CV_Assert(H.rows == 4 && H.cols == 4 && H.type() == CV_64F);
+
+        // 提取旋转部分（3x3）
+        Mat R = H(Rect(0, 0, 3, 3)).clone();
+
+        // 提取平移部分
+        translation[0] = H.at<double>(0, 3);
+        translation[1] = H.at<double>(1, 3);
+        translation[2] = H.at<double>(2, 3);
+
+        // 转换旋转矩阵为四元数
+        quaternion = rotationMatrixToQuaternion(R);
+    }
+
+    // 从矩阵初始化
+    void CameraCalibrator::MatrixToQuaternion(const Eigen::Matrix4d& H, Eigen::Quaterniond& quaternion,
+        Eigen::Vector3d& translation) {
+        Eigen::Matrix4d matrix = H;
+
+        // 提取旋转矩阵
+        Eigen::Matrix3d rotation = H.block<3, 3>(0, 0);
+
+        // 提取平移向量
+        translation = H.block<3, 1>(0, 3);
+
+        // 从旋转矩阵创建四元数
+        quaternion = Eigen::Quaterniond(rotation);
+        quaternion.normalize(); // 确保单位四元数
+    }
+
     bool CameraCalibrator::calibrateHandEyeFromImages(
         const std::vector<std::string>& image_paths,
         vector<string>& cloud_path,
@@ -1178,6 +1267,56 @@ bool CameraCalibrator::loadIntrinsic(
     catch (...) {
         return false;
     }
+}
+// 读取直接参数格式
+bool CameraCalibrator::readDirectFormatIntrinsic(const std::string& filename,
+    cv::Mat& cameraMatrix,
+    cv::Mat& distCoeffs) {
+
+    try {
+        std::ifstream file(filename);
+        if (!file.is_open()) {
+            return false;
+        }
+
+        json j;
+        file >> j;
+        file.close();
+
+        double fx = j["fx"].get<double>();
+        double fy = j["fy"].get<double>();
+        double cx = j["cx"].get<double>();
+        double cy = j["cy"].get<double>();
+
+        // 创建内参矩阵
+        cameraMatrix = (cv::Mat_<double>(3, 3) <<
+            fx, 0, cx,
+            0, fy, cy,
+            0, 0, 1);
+
+        // 读取畸变系数
+        if (j.contains("k1")) {
+            double k1 = j["k1"].get<double>();
+            double k2 = j["k2"].get<double>();
+            double p1 = j["p1"].get<double>();
+            double p2 = j["p2"].get<double>();
+            double k3 = j.contains("k3") ? j["k3"].get<double>() : 0.0;
+
+            distCoeffs = (cv::Mat_<double>(5, 1) << k1, k2, p1, p2, k3);
+        }
+        else {
+            distCoeffs = cv::Mat::zeros(5, 1, CV_64F);
+        }
+
+
+    }
+    catch (const json::exception& e) {
+        std::cerr << "JSON解析错误: " << e.what() << std::endl;
+        return false;
+    }
+
+
+    return true;
 }
 
 // ====================================================================
