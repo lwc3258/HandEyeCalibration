@@ -236,7 +236,7 @@ int main() {
             Eigen::Vector3d translation;
             calibrator.MatrixToQuaternion(hand_eye.hand_eye_matrix, quat, translation);
             std::cout << "Hand-eye quaternion:" << quat << std::endl;
-            std::cout << "Hand-eye translation:" << translation << std::endl;
+            std::cout << "Hand-eye translation:" << translation.transpose() << std::endl;
 
             // Save complete result
             CalibrationResult full_result;
