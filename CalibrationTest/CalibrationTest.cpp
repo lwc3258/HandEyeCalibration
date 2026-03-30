@@ -96,7 +96,6 @@ bool loadConfig(const std::string& filename, PatternConfig& config) {
     return true;
 }
 
-
 int main() {
     printUsage();
 
@@ -114,13 +113,18 @@ int main() {
     //vector<string> cloud_paths;
     //loadFileNames(PointCloudPath, cloud_paths);
 
-    if (!loadConfig(configFilePath, config)) {
+    if (!loadConfig(configFilePath, config)) 
+    {
+
+    }
+    else {
+        std::cout << "[WARNING] Load pattern param failed.\n";
+
         // Use default values if loading fails
         std::cout << "[WARNING] Using default pattern configuration.\n";
         config.pattern_size = cv::Size(11, 8); // Default: 12x9 chessboard (11x8 internal corners)
         config.feature_size = 25.0;            // Default: 25mm square
-    }
-    else {
+
         std::cout << "[LOG] Loaded Pattern Size: " << config.pattern_size.width << "x" << config.pattern_size.height
             << " | Feature Size: " << config.feature_size << " | Quality_threshold: " << config.quality_threshold << " mm\n";
     }
@@ -171,7 +175,7 @@ int main() {
     }
 
     bool success = false;
-    // Execute intrinsic calibration
+    //Execute intrinsic calibration
     //IntrinsicResult intrinsic;
     //success = calibrator.calibrateFromImages(image_paths, intrinsic);
 
@@ -205,13 +209,14 @@ int main() {
     // Load camera intrinsic.
     cv::Mat cameraMatrix, distCoeffs;
 
-    calibrator.readDirectFormatIntrinsic("./Data/camera_intrinsic.json", cameraMatrix, distCoeffs);
-    std::cout << "Camera matrix:\n" << cameraMatrix << std::endl;
-    std::cout << "\nDist coeffs:" << distCoeffs.t() << std::endl;
-
     IntrinsicResult intrinsic;
-    intrinsic.camera_matrix = cameraMatrix;
-    intrinsic.dist_coeffs = distCoeffs;
+    calibrator.loadIntrinsic("./Data/camera_intrinsic.yaml", intrinsic);
+    std::cout << "Camera matrix:\n" << intrinsic.camera_matrix << std::endl;
+    std::cout << "\nDist coeffs:" << intrinsic.dist_coeffs << std::endl;
+
+    //IntrinsicResult intrinsic;
+    cameraMatrix = intrinsic.camera_matrix;
+    distCoeffs = intrinsic.dist_coeffs;
 
     // Load robot poses from CSV
     std::vector<Eigen::Matrix4d> robot_poses;

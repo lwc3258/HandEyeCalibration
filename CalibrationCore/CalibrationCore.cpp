@@ -1317,6 +1317,33 @@ bool CameraCalibrator::readDirectFormatIntrinsic(const std::string& filename,
     return true;
 }
 
+#define M_PI 3.14159265358979323846
+
+struct Quaternion {
+    double w, x, y, z;
+
+    Quaternion(double w = 1, double x = 0, double y = 0, double z = 0)
+        : w(w), x(x), y(y), z(z) {
+    }
+};
+
+// 从欧拉角（弧度）创建四元数（XYZ顺序）
+Quaternion fromEulerXYZ(double x, double y, double z) {
+    double cx = std::cos(x * 0.5);
+    double sx = std::sin(x * 0.5);
+    double cy = std::cos(y * 0.5);
+    double sy = std::sin(y * 0.5);
+    double cz = std::cos(z * 0.5);
+    double sz = std::sin(z * 0.5);
+
+    Quaternion q;
+    q.w = cx * cy * cz + sx * sy * sz;
+    q.x = sx * cy * cz - cx * sy * sz;
+    q.y = cx * sy * cz + sx * cy * sz;
+    q.z = cx * cy * sz - sx * sy * cz;
+
+    return q;
+}
 // ====================================================================
 // Helper function implementations
 // ====================================================================
@@ -1344,14 +1371,20 @@ bool loadRobotPosesFromCSV(
         if (line.empty() || line[0] == '#') continue;
 
         std::stringstream ss(line);
-        double x, y, z, qw, qx, qy, qz;
+
+        // CSV的数据为欧拉角。
+        double x, y, z, rx, ry, rz;
         char comma;  // 用于跳过逗号
 
         if (ss >> x >> comma >> y >> comma >> z >> comma
-            >> qw >> comma >> qx >> comma >> qy >> comma >> qz)
+            >> rx >> comma >> ry >> comma >> rz )
         {
+            //欧拉角xyz转四元数。
+            //将度转弧度用于数据格式转换。
+            Quaternion quat = fromEulerXYZ(rx * M_PI / 180, ry * M_PI / 180, rz * M_PI / 180);
+
             Eigen::Matrix4d pose = Eigen::Matrix4d::Identity();
-            Eigen::Quaterniond q(qw, qx, qy, qz);
+            Eigen::Quaterniond q(quat.w, quat.x, quat.y, quat.z);
             q.normalize();  // 防止数据存在数值误差
             pose.block<3, 3>(0, 0) = q.toRotationMatrix();
             pose(0, 3) = x;
